@@ -10,7 +10,7 @@ uniform float scrollSpeed;
 uniform float strumID;
 uniform float strumLineID;
 
-varying vec3 vColorMod;
+in vec3 vColorMod;
 
 #pragma modifierUniforms
 

@@ -2,11 +2,6 @@
 
 #define PI 3.14159265359
 
-attribute float alpha;
-attribute vec4 colorMultiplier;
-attribute vec4 colorOffset;
-uniform bool hasColorTransform;
-
 uniform bool downscroll;
 uniform bool isSustainNote;
 
@@ -22,10 +17,10 @@ uniform float scrollSpeed;
 
 uniform float strumID;
 uniform float strumLineID;
-attribute float noteCurPos;
-attribute float vertexID;
+in float noteCurPos;
+in float vertexID;
 
-varying vec3 vColorMod;
+out vec3 vColorMod;
 
 #pragma modifierUniforms
 
@@ -90,6 +85,8 @@ void main(void)
     openfl_Alphav = openfl_Alpha;
 	openfl_TextureCoordv = openfl_TextureCoord;
     openfl_Alphav = openfl_Alpha * alpha * a;
+    openfl_ColorOffsetv = vec4(0.0);
+    openfl_ColorMultiplierv = vec4(1.0);
     if (hasColorTransform)
     {
         openfl_ColorOffsetv = colorOffset / 255.0;
