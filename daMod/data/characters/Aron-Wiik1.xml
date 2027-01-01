@@ -1,0 +1,8 @@
+<!DOCTYPE codename-engine-character>
+<character y="-100" sprite="Aron-W1" scale="1.75" flipX="true" camx="-200" camy="-100" isPlayer="true" icon="Aron-Wiik1" color="#000000" defFps="12">
+	<anim name="idle" anim="I"/>
+	<anim name="singDOWN" anim="Down"/>
+	<anim name="singRIGHT" anim="Right"/>
+	<anim name="singLEFT" anim="Left"/>
+	<anim name="singUP" anim="Up"/>
+</character>

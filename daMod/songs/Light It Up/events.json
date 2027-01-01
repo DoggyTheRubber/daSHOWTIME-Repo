@@ -1,0 +1,31 @@
+{
+	"events": [
+		{
+			"params": [
+				350,
+				0,
+				true,
+				4,
+				"CLASSIC",
+				"In",
+				true
+			],
+			"time": 600,
+			"name": "Camera Position"
+		},
+		{
+			"params": [
+				false,
+				0.35,
+				"camGame",
+				4,
+				"linear",
+				"In",
+				"direct",
+				false
+			],
+			"time": 600,
+			"name": "Camera Zoom"
+		}
+	]
+}

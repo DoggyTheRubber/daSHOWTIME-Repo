@@ -1,0 +1,12 @@
+<!DOCTYPE codename-engine-stage>
+<stage name="TKO Show" folder="stages/TKO Show/" zoom="0.65">
+	<sprite name="Wall" sprite="wall" x="0" y="0" scale="3.25"/>
+	<girlfriend/>
+	<sprite name="Beams" sprite="steel beams" x="0" y="-900" scale="3.25"/>
+	<sprite name="Crowd" sprite="crowd" x="0" y="-200" scale="3"/>
+	<sprite name="Grandstand" sprite="grandstand" x="-21" y="153" scale="3"/>
+	<sprite name="Platform" sprite="podium" x="18" y="555" scale="2"/>
+	<sprite name="Team/Crew studio" sprite="team" x="6" y="425" scale="3.25"/>
+	<dad x="-86" y="512"/>
+	<boyfriend x="1128" y="533"/>
+</stage>

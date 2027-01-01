@@ -1,0 +1,6 @@
+<menu name="FNF D'Icked settings" desc="Modify mod options here">
+    <choice id="hudState" name="HUD State" desc="Changes the State of the HUD [Default]: Intended Experience, [Hide HUD]: everything hidden but strums">
+        <value name="Default" value="default"/>
+        <value name="Hide HUD" value="hideHUD"/>
+    </choice>
+</menu>

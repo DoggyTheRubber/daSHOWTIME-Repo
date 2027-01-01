@@ -1,0 +1,116 @@
+<window width="620" height="700" title="Visualizer Settings">
+	<set name="XOFFSET" value="40" />
+	<set name="ROWY" value="14" />
+
+	<title name="title" x="20" y="20" text="Visualizer Settings" />
+
+	<section> <!-- BARS COLUMN -->
+		<label x="20" y="70" text="Bars" size="18" />
+		<set name="curY" value="title.y + 60" />
+
+		<stepper name="numBars" label="Number of Bars" value="oldNumBars" x="20" y="curY" step="1" precision="0" min="2" max="64" width="180" />
+		<set name="curY" value="numBars.y + numBars.bHeight + ROWY" />
+
+		<stepper name="maxBarWidth" label="Max Bar Width" value="oldMaxBarWidth" x="20" y="curY" step="10" precision="0" min="10" max="5000" width="180" />
+		<set name="curY" value="maxBarWidth.y + maxBarWidth.bHeight + ROWY" />
+
+		<stepper name="barGap" label="Bar Gap" value="oldBarGap" x="20" y="curY" step="0.5" precision="1" min="0" max="20" width="180" />
+		<set name="curY" value="barGap.y + barGap.bHeight + ROWY" />
+
+		<stepper name="barSpeed" label="Bar Speed" value="oldBarSpeed" x="20" y="curY" step="0.1" precision="2" min="0" max="10" width="180" />
+		<set name="curY" value="barSpeed.y + barSpeed.bHeight + ROWY" />
+
+		<stepper name="heatMin" label="Min Brightness" value="oldHeatMin" x="20" y="curY" step="0.05" precision="2" min="0" max="1" width="180" />
+		<set name="curY" value="heatMin.y + heatMin.bHeight + ROWY" />
+
+		<stepper name="heatMax" label="Max Brightness" value="oldHeatMax" x="20" y="curY" step="0.05" precision="2" min="0" max="1" width="180" />
+		<set name="curY" value="heatMax.y + heatMax.bHeight + ROWY" />
+
+		<stepper name="pulseAlpha" label="Beat Pulse Strength" value="oldPulseAlpha" x="20" y="curY" step="0.05" precision="2" min="0" max="1" width="180" />
+		<set name="curY" value="pulseAlpha.y + pulseAlpha.bHeight + ROWY" />
+
+		<stepper name="dynamicExpand" label="Dynamic Expand" value="oldDynamicExpand" x="20" y="curY" step="0.1" precision="1" min="0" max="3" width="180" />
+		<set name="curY" value="dynamicExpand.y + dynamicExpand.bHeight + ROWY" />
+
+		<stepper name="peakDecay" label="Peak Bar Decay Speed" value="oldPeakDecay" x="20" y="curY" step="0.005" precision="3" min="0" max="1" width="180" />
+		<set name="barsBottomY" value="peakDecay.y + peakDecay.bHeight" />
+	</section>
+
+	<section> <!-- WAVEFORM COLUMN -->
+		<label x="numBars.x + numBars.bWidth + XOFFSET" y="70" text="Waveform" size="18" />
+		<set name="col2X" value="numBars.x + numBars.bWidth + XOFFSET" />
+		<set name="curY2" value="title.y + 60" />
+
+		<stepper name="waveSamples" label="Wave Resolution" value="oldWaveSamples" x="col2X" y="curY2" step="1" precision="0" min="8" max="256" width="180" />
+		<set name="curY2" value="waveSamples.y + waveSamples.bHeight + ROWY" />
+
+		<stepper name="waveMaxWidth" label="Max Wave Width" value="oldWaveMaxWidth" x="col2X" y="curY2" step="10" precision="0" min="10" max="5000" width="180" />
+		<set name="curY2" value="waveMaxWidth.y + waveMaxWidth.bHeight + ROWY" />
+
+		<stepper name="waveScrollSpeed" label="Wave Scroll Speed" value="oldWaveScrollSpeed" x="col2X" y="curY2" step="1" precision="0" min="1" max="20" width="180" />
+		<set name="curY2" value="waveScrollSpeed.y + waveScrollSpeed.bHeight + ROWY" />
+
+		<stepper name="waveHeatMin" label="Min Brightness" value="oldWaveHeatMin" x="col2X" y="curY2" step="0.05" precision="2" min="0" max="1" width="180" />
+		<set name="curY2" value="waveHeatMin.y + waveHeatMin.bHeight + ROWY" />
+
+		<stepper name="waveHeatMax" label="Max Brightness" value="oldWaveHeatMax" x="col2X" y="curY2" step="0.05" precision="2" min="0" max="1" width="180" />
+		<set name="curY2" value="waveHeatMax.y + waveHeatMax.bHeight + ROWY" />
+
+		<stepper name="wavePulseAlpha" label="Beat Pulse Strength" value="oldWavePulseAlpha" x="col2X" y="curY2" step="0.05" precision="2" min="0" max="1" width="180" />
+		<set name="curY2" value="wavePulseAlpha.y + wavePulseAlpha.bHeight + ROWY" />
+
+		<stepper name="waveDynamicExpand" label="Dynamic Expand" value="oldWaveDynamicExpand" x="col2X" y="curY2" step="0.1" precision="1" min="0" max="3" width="180" />
+	</section>
+
+	<section> <!-- GENERAL ROW -->
+		<label x="20" y="barsBottomY + 30" text="General" size="18" />
+		<set name="curY3" value="barsBottomY + 60" />
+
+		<checkbox name="noteHitColor" text="Note Hit Color" value="oldNoteHitColor" x="20" y="curY3" />
+
+		<stepper name="camAlpha" label="Visualizer Alpha" value="oldCamAlpha" x="col2X" y="curY3 - 8" step="0.05" precision="2" min="0" max="1" width="180" />
+		<set name="curY3" value="camAlpha.y + camAlpha.bHeight + ROWY" />
+
+		<stepper name="playtestAlpha" label="Charter Alpha While Playing" value="oldPlaytestAlpha" x="20" y="curY3" step="0.05" precision="2" min="0" max="1" width="180" />
+	</section>
+
+	<exec>
+		function onSave() {
+			var needsReload:Bool = false;
+
+			if (numBars.value != oldNumBars) needsReload = true;
+			if (maxBarWidth.value != oldMaxBarWidth) needsReload = true;
+			if (barGap.value != oldBarGap) needsReload = true;
+			if (waveSamples.value != oldWaveSamples) needsReload = true;
+			if (waveMaxWidth.value != oldWaveMaxWidth) needsReload = true;
+			if (waveDynamicExpand.value != oldWaveDynamicExpand) needsReload = true;
+			if (camAlpha.value != oldCamAlpha) needsReload = true;
+
+			FlxG.save.data.charterVisNumBars = numBars.value;
+			FlxG.save.data.charterVisMaxBarWidth = maxBarWidth.value;
+			FlxG.save.data.charterVisBarGap = barGap.value;
+			FlxG.save.data.charterVisSpeed = barSpeed.value;
+			FlxG.save.data.charterVisHeatMin = heatMin.value;
+			FlxG.save.data.charterVisHeatMax = heatMax.value;
+			FlxG.save.data.charterVisPulseAlpha = pulseAlpha.value;
+			FlxG.save.data.charterVisDynamicExpand = dynamicExpand.value;
+			FlxG.save.data.charterVisPeakDecay = peakDecay.value;
+
+			FlxG.save.data.charterVisWaveSamples = waveSamples.value;
+			FlxG.save.data.charterVisWaveMaxWidth = waveMaxWidth.value;
+			FlxG.save.data.charterVisWaveScrollSpeed = waveScrollSpeed.value;
+			FlxG.save.data.charterVisWaveHeatMin = waveHeatMin.value;
+			FlxG.save.data.charterVisWaveHeatMax = waveHeatMax.value;
+			FlxG.save.data.charterVisWavePulseAlpha = wavePulseAlpha.value;
+			FlxG.save.data.charterVisWaveDynamicExpand = waveDynamicExpand.value;
+
+			FlxG.save.data.charterNoteHitColorEnabled = noteHitColor.checked;
+			FlxG.save.data.charterVisCameraAlpha = camAlpha.value;
+			FlxG.save.data.charterPlaytestAlpha = playtestAlpha.value;
+
+			FlxG.save.flush();
+
+			if (needsReload) markNeedsReload();
+		}
+	</exec>
+</window>

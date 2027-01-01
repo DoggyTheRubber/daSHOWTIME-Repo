@@ -1,0 +1,15 @@
+{
+	"color": "#9271FD",
+	"opponentModeAllowed": false,
+	"difficulties": [
+		"hard"
+	],
+	"icon": "face",
+	"volume": 1,
+	"coopAllowed": false,
+	"stepsPerBeat": 4,
+	"displayName": "Light It Up",
+	"needsVoices": true,
+	"beatsPerMeasure": 4,
+	"bpm": 100
+}
