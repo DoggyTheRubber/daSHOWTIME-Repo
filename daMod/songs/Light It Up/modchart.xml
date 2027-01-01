@@ -1,0 +1,8 @@
+<Modchart>
+	<Init>
+		<Modifier strumID="-1" strumLineID="-1" value="0" name="alpha" modifier="alpha" color="#545454"/>
+	</Init>
+	<Events>
+		<Event value="1" type="tweenModifierValue" name="alpha" repeat="false" step="256" repeatCount="1" time="16" repeatBeatGap="1" property="value" ease="cubeInOut" startValue="0"/>
+	</Events>
+</Modchart>
