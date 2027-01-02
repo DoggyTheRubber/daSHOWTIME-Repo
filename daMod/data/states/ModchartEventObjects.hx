@@ -73,11 +73,20 @@ class EventRenderer extends funkin.editors.ui.UISprite {
 	public function getVar(n:Dynamic)
 		return e.step;
 
+	// Resizable Editors: cull against the timeline camera's current size
+	// (1030x320 at the base 1280x720 resolution)
+	public function getViewWidth() {
+		return cameras[0].width;
+	}
+	public function getViewHeight() {
+		return cameras[0].height - 40;
+	}
+
 	public function getVisibleStartIndex() {
 		return SortedArrayUtil.binarySearch(events, conductorPos-1, getVarForEachAdd);
 	}
 	public function getVisibleEndIndex() {
-		return SortedArrayUtil.binarySearch(events, conductorPos+((1280-250)/sizeX), getVarForEachRemove);
+		return SortedArrayUtil.binarySearch(events, conductorPos+(getViewWidth()/sizeX), getVarForEachRemove);
 	}
 
 	public var easeSpritesUp = [];
@@ -152,13 +161,31 @@ class EventRenderer extends funkin.editors.ui.UISprite {
 		}
 	}
 
+	public var preloaded:Bool = false;
+
+	public function preloadSprites() {
+		preloaded = true;
+		var all = [glow];
+		for (group in [arrows, arrowsSelected, shadowArrows, easeSpritesUp, easeSpritesDown])
+			for (spr in group)
+				all.push(spr);
+		for (spr in all) {
+			spr.cameras = this.cameras;
+			spr.x = cameras[0].scroll.x;
+			spr.y = cameras[0].scroll.y;
+			spr.alpha = 0.01;
+			spr.draw();
+		}
+	}
+
 	override public function draw() {
+		if (!preloaded) preloadSprites();
 
 		var begin = getVisibleStartIndex();
 		var end = getVisibleEndIndex();
 
 		var minTimelineIndex = Math.floor(_timelineScrollY / sizeY) - 1;
-		var maxTimelineIndex = minTimelineIndex + Math.ceil(320 / sizeY) + 1;
+		var maxTimelineIndex = minTimelineIndex + Math.ceil(getViewHeight() / sizeY) + 1;
 
 		for(i in begin...end) {
 			var e = events[i];

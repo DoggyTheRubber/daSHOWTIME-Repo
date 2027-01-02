@@ -23,6 +23,7 @@ import funkin.editors.ui.UIWindow;
 import funkin.editors.ui.UISprite;
 import funkin.editors.ui.UISlider;
 import funkin.editors.ui.UIUtil;
+import funkin.editors.ui.UIState;
 import funkin.editors.ui.UIContextMenu;
 import haxe.io.Path;
 import funkin.editors.ui.UITopMenu;
@@ -165,6 +166,7 @@ public var timelineUINameText = new MusicBeatGroup();
 public var timelineUIValueText = new MusicBeatGroup();
 var conductorSprY:Float = 0.0;
 var vocals:FlxSound;
+var strumVocals:Array<FlxSound> = []; // split vocals, one per strumline with a vocalsSuffix
 var songPosInfo:UIText;
 public var camGame:FlxCamera;
 public var camHUD:HudCamera;
@@ -354,7 +356,7 @@ function toggleGroup(key) {
 	buildRowLayout();
 	applyRowLayout();
 	rowAnimating = true;
-	_timelineScrollY = FlxMath.bound(_timelineScrollY, 0, Math.max(0, 30 + (ROW_SIZE_Y*rowEntries.length) - 720/2.25));
+	_timelineScrollY = FlxMath.bound(_timelineScrollY, 0, Math.max(0, 30 + (ROW_SIZE_Y*rowEntries.length) - timelineHeight));
 }
 function eventRowY(e) {
 	var row = rowOfItem[e.timelineIndex];
@@ -419,6 +421,67 @@ public var ownSplashPoolPlayer = [];
 public var ownSplashPoolShaderLane = [];
 public var ownSplashPoolShaderPlayer = [];
 var scrollSpeedValue:Float = 1.0;
+// Resizable Editors (same behaviour as the built-in CNE 1.1.0 editors)
+var uiWidth:Int = 1280;
+var uiHeight:Int = 720;
+var timelineHeight:Int = 320;
+var fullscreenProgress:Float = 0;
+
+function onResize(e) {
+	applyEditorLayout(e.width, e.height);
+}
+
+function applyEditorLayout(width:Int, height:Int) {
+	if (!UIState.resolutionAware || camTimeline == null || timelineWindow == null) return;
+	if ((width < FlxG.initialWidth || height < FlxG.initialHeight) && !Options.bypassEditorsResize) {
+		width = FlxG.initialWidth;
+		height = FlxG.initialHeight;
+	}
+	uiWidth = width;
+	uiHeight = height;
+	// the timeline keeps its 320/720 share of the window
+	timelineHeight = Std.int(uiHeight * 320 / 720);
+
+	// preview cameras stay 1280x720 so modcharts look the same as in game
+	for (cam in [camGame, camHUD, camOther]) {
+		cam.width = 1280;
+		cam.height = 720;
+	}
+	for (cam in [camEditor, camEditorTop]) {
+		cam.width = uiWidth;
+		cam.height = uiHeight;
+	}
+	camTimelineList.width = 200;
+	camTimelineValueList.width = 50;
+	camTimeline.width = uiWidth - 250;
+	camTimelineList.height = camTimelineValueList.height = camTimeline.height = timelineHeight + 40;
+
+	timelineWindow.y = uiHeight - timelineHeight;
+	timelineWindow.bWidth = uiWidth;
+	timelineWindow.bHeight = timelineHeight;
+	if (timelineWindow.titleSpr != null)
+		timelineWindow.titleSpr.y = timelineWindow.y + ((30 - timelineWindow.titleSpr.height) / 2);
+
+	songPosInfo.x = uiWidth - 30 - 400;
+
+	scrollBar.resize(timelineWindow.y + 5, uiWidth - 270);
+
+	_timelineScrollY = FlxMath.bound(_timelineScrollY, 0, Math.max(0, 30 + (ROW_SIZE_Y*rowEntries.length) - timelineHeight));
+	camTimelineValueList.scroll.y = camTimeline.scroll.y = camTimelineList.scroll.y = _timelineScrollY;
+	_lastFixedShaderScale = -1;
+	updateUI();
+}
+
+function createScrollBar() {
+	scrollBar = new UIScrollBarHorizontal();
+	scrollBar.newnew(250, timelineWindow.y+5, 1000, 0, 10, uiWidth-270, 20);
+	scrollBar.cameras = [camEditor];
+	scrollBar.onChange = function(v) {
+		if (!FlxG.sound.music.playing)
+			Conductor.songPosition = Conductor.getTimeForStep(v) + Conductor.songOffset;
+	}
+}
+
 function postCreate() {
 	DiscordUtil.changePresence(
 		"In the Modchart Editor",
@@ -779,13 +842,7 @@ function postCreate() {
 	timelineWindow = new UIWindow(0,720-320, 1280,320, "Timeline");
 	timelineWindow.cameras = [camEditor];
 	add(timelineWindow);
-	scrollBar = new UIScrollBarHorizontal();
-	scrollBar.newnew(250, timelineWindow.y+5, 1000, 0, 10, 1280-270, 20);
-	scrollBar.cameras = [camEditor];
-	scrollBar.onChange = function(v) {
-		if (!FlxG.sound.music.playing)
-			Conductor.songPosition = Conductor.getTimeForStep(v) + Conductor.songOffset;
-	}
+	createScrollBar();
 	add(scrollBar);
 	hoverBox = new FlxSprite(-100,0);
 	hoverBox.makeGraphic(1,1);
@@ -803,7 +860,7 @@ function postCreate() {
 
 	var valueBG = new FlxSprite(0,0);
 	valueBG.makeGraphic(1,1);
-	valueBG.setGraphicSize(50,1280);
+	valueBG.setGraphicSize(50,4320);
 	valueBG.updateHitbox();
 	valueBG.color = 0xff302e32;
 	valueBG.cameras = [camTimelineValueList];
@@ -814,7 +871,7 @@ function postCreate() {
 	add(timelineUIBG);
 	rowHover = new FlxSprite(0, 0);
 	rowHover.makeGraphic(1,1);
-	rowHover.setGraphicSize(1280, ROW_SIZE_Y);
+	rowHover.setGraphicSize(7680, ROW_SIZE_Y);
 	rowHover.updateHitbox();
 	rowHover.alpha = 0.1;
 	rowHover.visible = false;
@@ -828,14 +885,14 @@ function postCreate() {
 	createTimelineUI();
 	var line = new FlxSprite(200-2,0);
 	line.makeGraphic(1,1);
-	line.setGraphicSize(2,1280);
+	line.setGraphicSize(2,4320);
 	line.updateHitbox();
 	line.cameras = [camTimelineList];
 	line.scrollFactor.set();
 	add(line);
 	var line2 = new FlxSprite(50-2,0);
 	line2.makeGraphic(1,1);
-	line2.setGraphicSize(2,1280);
+	line2.setGraphicSize(2,4320);
 	line2.updateHitbox();
 	line2.cameras = [camTimelineValueList];
 	line2.scrollFactor.set();
@@ -850,7 +907,7 @@ function postCreate() {
 		sep.makeSolid(1, 1, -1);
 		sep.alpha = sep == sectionSeparator ? 0.65 : (sep == beatSeparator ? 0.3 : 0.1);
 		sep.scrollFactor.set(1, 0);
-		sep.scale.set(sep == sectionSeparator ? 4 : (sep == beatSeparator ? 2 : 1), 720/2);
+		sep.scale.set(sep == sectionSeparator ? 4 : (sep == beatSeparator ? 2 : 1), 2160);
 		sep.cameras = [camTimeline];
 		sep.updateHitbox();
 	}
@@ -882,7 +939,7 @@ function postCreate() {
 	try {
 		playheadGlow = new FlxSprite(-3, 0);
 		playheadGlow.makeGraphic(1,1);
-		playheadGlow.setGraphicSize(8, 720);
+		playheadGlow.setGraphicSize(8, 4320);
 		playheadGlow.updateHitbox();
 		playheadGlow.alpha = 0.12;
 		playheadGlow.scrollFactor.set(0, 1);
@@ -890,7 +947,7 @@ function postCreate() {
 		add(playheadGlow);
 		playhead = new FlxSprite(-1, 0);
 		playhead.makeGraphic(1,1);
-		playhead.setGraphicSize(2, 720);
+		playhead.setGraphicSize(2, 4320);
 		playhead.updateHitbox();
 		playhead.alpha = 0.9;
 		playhead.scrollFactor.set(0, 1);
@@ -898,6 +955,10 @@ function postCreate() {
 		add(playhead);
 	} catch (err:Dynamic) {
 		trace("timeline decoration setup failed: " + err);
+	}
+	if (Options.editorsResizable) {
+		UIState.setResolutionAware();
+		applyEditorLayout(FlxG.stage.stageWidth, FlxG.stage.stageHeight);
 	}
 }
 function createTimelineUI() {
@@ -910,7 +971,7 @@ function createTimelineUI() {
 	for (i => name in timelineList) {
 		var bg = new FlxSprite(0,(ROW_SIZE_Y*i));
 		bg.makeGraphic(1,1);
-		bg.setGraphicSize(1280,ROW_SIZE_Y);
+		bg.setGraphicSize(7680,ROW_SIZE_Y);
 		bg.updateHitbox();
 		bg.cameras = [camTimeline, camTimelineList, camTimelineValueList];
 		bg.scrollFactor.set(0, 1);
@@ -931,7 +992,7 @@ function createTimelineUI() {
 	for (groupKey in allGroupKeys) {
 		var bg = new FlxSprite(0, 0);
 		bg.makeGraphic(1,1);
-		bg.setGraphicSize(1280,ROW_SIZE_Y);
+		bg.setGraphicSize(7680,ROW_SIZE_Y);
 		bg.updateHitbox();
 		bg.cameras = [camTimeline, camTimelineList, camTimelineValueList];
 		bg.scrollFactor.set(0, 1);
@@ -950,7 +1011,7 @@ function createTimelineUI() {
 	for (grp in timelineGroups) {
 		grp.bg = new FlxSprite(0, ROW_SIZE_Y * grp.startIndex);
 		grp.bg.makeGraphic(1,1);
-		grp.bg.setGraphicSize(1280, ROW_SIZE_Y * (grp.endIndex - grp.startIndex));
+		grp.bg.setGraphicSize(7680, ROW_SIZE_Y * (grp.endIndex - grp.startIndex));
 		grp.bg.updateHitbox();
 		grp.bg.cameras = [camTimeline, camTimelineList, camTimelineValueList];
 		grp.bg.scrollFactor.set(0, 1);
@@ -1036,12 +1097,12 @@ function createStrumlines() {
 			: strumLine.strumLinePos;
 		var startingPos:FlxPoint = strumLine.strumPos == null ?
 			FlxPoint.get(
-				(FlxG.width * strOffset) - ((Note.swagWidth * strumScale) * 2),
+				(FlxG.initialWidth * strOffset) - ((Note.swagWidth * strumScale) * 2),
 				50
 			) :
 			FlxPoint.get(
 				strumLine.strumPos[0] == 0
-					? ((FlxG.width * strOffset) - ((Note.swagWidth * strumScale) * 2))
+					? ((FlxG.initialWidth * strOffset) - ((Note.swagWidth * strumScale) * 2))
 					: strumLine.strumPos[0],
 				strumLine.strumPos[1]
 			);
@@ -1184,12 +1245,12 @@ function createNoteStrumlines() {
 			: strumLine.strumLinePos;
 		var startingPos:FlxPoint = strumLine.strumPos == null ?
 			FlxPoint.get(
-				(FlxG.width * strOffset) - ((Note.swagWidth * strumScale) * 2),
+				(FlxG.initialWidth * strOffset) - ((Note.swagWidth * strumScale) * 2),
 				50
 			) :
 			FlxPoint.get(
 				strumLine.strumPos[0] == 0
-					? ((FlxG.width * strOffset) - ((Note.swagWidth * strumScale) * 2))
+					? ((FlxG.initialWidth * strOffset) - ((Note.swagWidth * strumScale) * 2))
 					: strumLine.strumPos[0],
 				strumLine.strumPos[1]
 			);
@@ -1994,7 +2055,7 @@ function update(elapsed) {
 			}
 		} else {
 			_timelineScrollY += (FlxG.keys.pressed.SHIFT ? 8.0 : 1.0) * -FlxG.mouse.wheel * ROW_SIZE_Y;
-			_timelineScrollY = FlxMath.bound(_timelineScrollY, 0, Math.max(0, 30 + (ROW_SIZE_Y*rowEntries.length) - 720/2.25));
+			_timelineScrollY = FlxMath.bound(_timelineScrollY, 0, Math.max(0, 30 + (ROW_SIZE_Y*rowEntries.length) - timelineHeight));
 			camTimelineValueList.scroll.y = camTimeline.scroll.y = camTimelineList.scroll.y = CoolUtil.fpsLerp(camTimelineList.scroll.y, _timelineScrollY, 0.15);
 		}
 	} else if (!timelineWindow.hovered) {
@@ -2018,7 +2079,7 @@ function update(elapsed) {
 	Conductor.songPosition = FlxMath.bound(Conductor.songPosition + Conductor.songOffset, 0, songLength);
 	if (Conductor.songPosition >= songLength - Conductor.songOffset) {
 		FlxG.sound.music.pause();
-		vocals.pause();
+		pauseVocals();
 	}
 	songPosInfo.text = CoolUtil.timeToStr(Conductor.songPosition) + '/' + CoolUtil.timeToStr(songLength)
 		+ '\nStep: ' + curStep
@@ -2040,9 +2101,13 @@ function updateUI() {
 	stepSeparator.spacing.x = ROW_SIZE_X - 1;
 	stepSeparator.visible = ROW_SIZE_X >= 12;
 	var lastCamScale = camGame.flashSprite.scaleX;
-	var camScale = _fullscreen ? 1.0 : 0.5;
-	var newScale = CoolUtil.fpsLerp(camGame.flashSprite.scaleX, camScale, 0.15);
-	if (Math.abs(camScale-newScale) < 0.01) newScale = camScale;
+	var fullTarget = _fullscreen ? 1.0 : 0.0;
+	fullscreenProgress = CoolUtil.fpsLerp(fullscreenProgress, fullTarget, 0.15);
+	if (Math.abs(fullTarget - fullscreenProgress) < 0.02) fullscreenProgress = fullTarget;
+	var windowedScale = Math.max(0.1, Math.min((uiHeight - timelineHeight - 40) / 720, uiWidth / 1280));
+	var fullScale = Math.min(uiWidth / 1280, uiHeight / 720);
+	var camScale = _fullscreen ? fullScale : windowedScale;
+	var newScale = FlxMath.lerp(windowedScale, fullScale, fullscreenProgress);
 	camGame.flashSprite.scaleX = camGame.flashSprite.scaleY = camOther.flashSprite.scaleX = camOther.flashSprite.scaleY = camHUD.flashSprite.scaleX = camHUD.flashSprite.scaleY = newScale;
 	if (camGame.flashSprite.scaleX != lastCamScale) {
 		if (newScale == camScale || _lastFixedShaderScale < 0 || Math.abs(newScale - _lastFixedShaderScale) >= 0.1) {
@@ -2052,11 +2117,13 @@ function updateUI() {
 			ShaderResizeFix.fixSpriteShaderSize(camOther.flashSprite);
 		}
 	}
-	camGame.y = camHUD.y = camOther.y = ((-720/4)+32) * (-((camGame.flashSprite.scaleX-0.5)*2)+1);
-	camEditor.scroll.y = CoolUtil.fpsLerp(camEditor.scroll.y, _fullscreen ? -720/2 : 0, 0.15);
+	var previewCenterY = FlxMath.lerp(32 + (uiHeight - timelineHeight - 40) * 0.5, uiHeight * 0.5, fullscreenProgress);
+	camGame.x = camHUD.x = camOther.x = (uiWidth - 1280) * 0.5;
+	camGame.y = camHUD.y = camOther.y = previewCenterY - 360;
+	camEditor.scroll.y = CoolUtil.fpsLerp(camEditor.scroll.y, _fullscreen ? -(timelineHeight + 40) : 0, 0.15);
 	camEditorTop.scroll.y = CoolUtil.fpsLerp(camEditorTop.scroll.y, _fullscreen ? 100 : 0, 0.15);
-	camTimelineValueList.y = camTimelineList.y = camTimeline.y = ((-camEditor.scroll.y) + 720/2) + 30 + 40;
-	scrollBar.size = (1280-250)/ROW_SIZE_X;
+	camTimelineValueList.y = camTimelineList.y = camTimeline.y = ((-camEditor.scroll.y) + uiHeight - timelineHeight) + 30;
+	scrollBar.size = (uiWidth-250)/ROW_SIZE_X;
 	scrollBar.start = Conductor.curStepFloat - (scrollBar.size / 2);
 	if (topMenuSpr.members[snapIndex] != null) {
 		var snapButton = topMenuSpr.members[snapIndex];
@@ -2407,18 +2474,47 @@ function editEvent(e, justPlaced:Bool) {
 	}
 	var win = new UISubstateWindow(true, 'ModchartEventEditSubstate');
 	FlxG.sound.music.pause();
-	vocals.pause();
+	pauseVocals();
 	openSubState(win);
 }
 function loadSong() {
 	Conductor.setupSong(PlayState.SONG);
-	CoolUtil.setMusic(FlxG.sound, FlxG.sound.load(Paths.inst(PlayState.SONG.meta.name, PlayState.difficulty)));
-	if (PlayState.SONG.meta.needsVoices != false) 
-		vocals = FlxG.sound.load(Paths.voices(PlayState.SONG.meta.name, PlayState.difficulty));
-	else
+	var meta = PlayState.SONG.meta;
+	var instSuffix = meta.instSuffix != null ? meta.instSuffix : "";
+	CoolUtil.setMusic(FlxG.sound, FlxG.sound.load(Paths.inst(meta.name, PlayState.difficulty, instSuffix)));
+
+	// main vocals (Voices.ogg), same as the Chart Editor
+	vocals = loadVocalTrack(meta.vocalsSuffix);
+	if (vocals == null) {
 		vocals = new FlxSound();
-	vocals.group = FlxG.sound.defaultMusicGroup;
+		vocals.group = FlxG.sound.defaultMusicGroup;
+	}
+	vocals.muted = meta.needsVoices == false;
+
+	// split vocals (Voices-[name].ogg), set by each strumline's vocalsSuffix
+	strumVocals = [];
+	for (strumLine in PlayState.SONG.strumLines) {
+		if (strumLine == null || strumLine.vocalsSuffix == null || strumLine.vocalsSuffix == "") continue;
+		var track = loadVocalTrack(strumLine.vocalsSuffix);
+		if (track != null) strumVocals.push(track);
+	}
 	scrollBar.length = Conductor.getStepForTime(FlxG.sound.music.length);
+}
+function loadVocalTrack(suffix:String) {
+	var path = Paths.voices(PlayState.SONG.meta.name, PlayState.difficulty, suffix != null ? suffix : "");
+	if (!Assets.exists(path)) return null;
+	var track = FlxG.sound.load(path);
+	track.group = FlxG.sound.defaultMusicGroup;
+	return track;
+}
+function getAllVocals() {
+	var list = [];
+	if (vocals.loaded) list.push(vocals);
+	for (track in strumVocals) list.push(track);
+	return list;
+}
+function pauseVocals() {
+	for (track in getAllVocals()) track.pause();
 }
 function loadDefaults() {
 	for (name => script in itemScripts) {
@@ -2868,7 +2964,7 @@ function _export_for_bpm() {
 	BPM_EXPORT_CALLBACK = exportForBpm;
 	var win = new UISubstateWindow(true, 'ModchartBPMExportSubstate');
 	FlxG.sound.music.pause();
-	vocals.pause();
+	pauseVocals();
 	openSubState(win);
 }
 function exportForBpm(targetBpm:Float) {
@@ -2963,7 +3059,7 @@ function _modchart_edititems() {
 	}
 	var win = new UISubstateWindow(true, 'ModchartEditDataSubstate');
 	FlxG.sound.music.pause();
-	vocals.pause();
+	pauseVocals();
 	openSubState(win);
 }
 function _view_fullscreen() {
@@ -3018,26 +3114,36 @@ function _song_muteinst(t) {
 	t.icon = 1 - Std.int(Math.ceil(FlxG.sound.music.volume));
 }
 function _song_mutevoices(t) {
-	vocals.volume = vocals.volume > 0 ? 0 : 1;
-	t.icon = 1 - Std.int(Math.ceil(vocals.volume));
+	var volume = t.icon == 1 ? 1 : 0;
+	vocals.volume = volume;
+	for (track in strumVocals) track.volume = volume;
+	t.icon = 1 - volume;
 }
 function _playback_speed_change(change) {
 	var v = FlxG.sound.music.pitch + change;
 	if (v < 0.25) v = 0.25;
 	if (v > 2.0) v = 2.0;
 	FlxG.sound.music.pitch = vocals.pitch = v;
+	for (track in strumVocals) track.pitch = v;
 }
 function _playback_speed_raise(_) _playback_speed_change(0.25);
-function _playback_speed_reset(_) FlxG.sound.music.pitch = vocals.pitch = 1;
+function _playback_speed_reset(_) {
+	FlxG.sound.music.pitch = vocals.pitch = 1;
+	for (track in strumVocals) track.pitch = 1;
+}
 function _playback_speed_lower(_) _playback_speed_change(-0.25);
 function _playback_play() {
 	if (Conductor.songPosition >= FlxG.sound.music.length - Conductor.songOffset) return;
+	var sounds = [FlxG.sound.music];
 	if (FlxG.sound.music.playing) {
-		FlxG.sound.music.pause();
-		vocals.pause();
+		for (track in getAllVocals()) sounds.push(track);
+		FlxSound.pauseSounds(sounds);
 	} else {
-		FlxG.sound.music.play(true, Conductor.songPosition + Conductor.songOffset);
-		vocals.play(true, FlxG.sound.music.getActualTime());
+		// prepare everything first so all tracks start in sync
+		var time = Conductor.songPosition + Conductor.songOffset;
+		sounds = [FlxG.sound.music.prepare(time)];
+		for (track in getAllVocals()) sounds.push(track.prepare(time));
+		FlxSound.playSounds(sounds);
 	}
 }
 function _playback_back(_) {

@@ -36,6 +36,11 @@ class UIScrollBarHorizontal extends UISprite {
 		members.push(thumbIcon);
 	}
 
+	public function resize(Y:Float, w:Int) {
+		y = Y;
+		scale.x = w;
+		updateHitbox();
+	}
 
 	public override function update(elapsed:Float) {
 		var lastHovered = hovered;
